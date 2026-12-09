@@ -1,9 +1,10 @@
 pub mod cms;
+pub mod db_pool;
 pub mod error;
-pub mod init;
+pub mod event_store;
 use crate::cache::Cacheable;
+pub use db_pool::AppDbPool;
 pub use error::DbError;
-pub use init::AppDbPool;
 
 pub trait DatabaseCacheable: Cacheable + Sized {
     fn fetch_db(

@@ -1,17 +1,16 @@
-// adapters/src/event_store/postgres.rs
 use std::collections::HashMap;
 
 use sqlx::{PgPool, Row};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use crate::domain::identity::Identity;
+use crate::domain::org_site::OrgSite;
 use crate::domain::records::{
     envelope::EventEnvelope,
     key::RecordKey,
     stream::{ExpectedVersion, RecordType},
 };
-use crate::domain::identity::Identity;
-use crate::domain::org_site::OrgSite;
 use crate::services::store::{BoxStoreFuture, EventStore, StoreError};
 
 pub struct PostgresEventStore {
@@ -29,33 +28,64 @@ impl PostgresEventStore {
 }
 
 fn row_to_envelope(row: &sqlx::postgres::PgRow) -> Result<EventEnvelope, StoreError> {
-    let org_id: Uuid = row.try_get("org_id").map_err(|e| StoreError::Backend(e.to_string()))?;
-    let site_id: Option<Uuid> = row.try_get("site_id").map_err(|e| StoreError::Backend(e.to_string()))?;
-    let record_type: String = row.try_get("record_type").map_err(|e| StoreError::Backend(e.to_string()))?;
-    let record_id: Uuid = row.try_get("record_id").map_err(|e| StoreError::Backend(e.to_string()))?;
+    let org_id: Uuid = row
+        .try_get("org_id")
+        .map_err(|e| StoreError::Backend(e.to_string()))?;
+    let site_id: Option<Uuid> = row
+        .try_get("site_id")
+        .map_err(|e| StoreError::Backend(e.to_string()))?;
+    let record_type: String = row
+        .try_get("record_type")
+        .map_err(|e| StoreError::Backend(e.to_string()))?;
+    let record_id: Uuid = row
+        .try_get("record_id")
+        .map_err(|e| StoreError::Backend(e.to_string()))?;
 
     let org_site = match site_id {
         Some(s) => OrgSite::site(Identity::new(org_id), Identity::new(s)),
         None => OrgSite::org(Identity::new(org_id)),
     };
-    let key = RecordKey::new(org_site, RecordType::parse(&record_type).map_err(|e| StoreError::Backend(e.to_string()))?, Identity::new(record_id))
-        .map_err(|e| StoreError::Backend(e.to_string()))?;
+    let key = RecordKey::new(
+        org_site,
+        RecordType::parse(&record_type).map_err(|e| StoreError::Backend(e.to_string()))?,
+        Identity::new(record_id),
+    )
+    .map_err(|e| StoreError::Backend(e.to_string()))?;
 
     Ok(EventEnvelope {
-        event_id: row.try_get("event_id").map_err(|e| StoreError::Backend(e.to_string()))?,
+        event_id: row
+            .try_get("event_id")
+            .map_err(|e| StoreError::Backend(e.to_string()))?,
         key,
-        sequence_number: row.try_get::<i64, _>("sequence_number").map_err(|e| StoreError::Backend(e.to_string()))? as u64,
-        event_type: row.try_get("event_type").map_err(|e| StoreError::Backend(e.to_string()))?,
-        event_version: row.try_get::<i32, _>("event_version").map_err(|e| StoreError::Backend(e.to_string()))? as u32,
-        occurred_at: row.try_get("occurred_at").map_err(|e| StoreError::Backend(e.to_string()))?,
-        created_at: row.try_get("created_at").map_err(|e| StoreError::Backend(e.to_string()))?,
-        payload: row.try_get("payload").map_err(|e| StoreError::Backend(e.to_string()))?,
-        metadata: row.try_get("metadata").map_err(|e| StoreError::Backend(e.to_string()))?,
+        sequence_number: row
+            .try_get::<i64, _>("sequence_number")
+            .map_err(|e| StoreError::Backend(e.to_string()))? as u64,
+        event_type: row
+            .try_get("event_type")
+            .map_err(|e| StoreError::Backend(e.to_string()))?,
+        event_version: row
+            .try_get::<i32, _>("event_version")
+            .map_err(|e| StoreError::Backend(e.to_string()))? as u32,
+        occurred_at: row
+            .try_get("occurred_at")
+            .map_err(|e| StoreError::Backend(e.to_string()))?,
+        created_at: row
+            .try_get("created_at")
+            .map_err(|e| StoreError::Backend(e.to_string()))?,
+        payload: row
+            .try_get("payload")
+            .map_err(|e| StoreError::Backend(e.to_string()))?,
+        metadata: row
+            .try_get("metadata")
+            .map_err(|e| StoreError::Backend(e.to_string()))?,
     })
 }
 
 impl EventStore for PostgresEventStore {
-    fn load(&self, keys: &[RecordKey]) -> BoxStoreFuture<'_, HashMap<RecordKey, Vec<EventEnvelope>>> {
+    fn load(
+        &self,
+        keys: &[RecordKey],
+    ) -> BoxStoreFuture<'_, HashMap<RecordKey, Vec<EventEnvelope>>> {
         let pool = self.pool.clone();
         let keys = keys.to_vec();
         Box::pin(async move {
@@ -117,7 +147,10 @@ impl EventStore for PostgresEventStore {
         let key = key.clone();
         let events = events.to_vec();
         Box::pin(async move {
-            let mut tx = pool.begin().await.map_err(|e| StoreError::Backend(e.to_string()))?;
+            let mut tx = pool
+                .begin()
+                .await
+                .map_err(|e| StoreError::Backend(e.to_string()))?;
 
             let row = sqlx::query(
                 r#"
@@ -135,7 +168,9 @@ impl EventStore for PostgresEventStore {
             .await
             .map_err(|e| StoreError::Backend(e.to_string()))?;
 
-            let current: i64 = row.try_get("current").map_err(|e| StoreError::Backend(e.to_string()))?;
+            let current: i64 = row
+                .try_get("current")
+                .map_err(|e| StoreError::Backend(e.to_string()))?;
             let current = current as u64;
 
             let matches = match expected {
@@ -144,7 +179,10 @@ impl EventStore for PostgresEventStore {
                 ExpectedVersion::Any => true,
             };
             if !matches {
-                return Err(StoreError::Concurrency { expected: current, actual: current });
+                return Err(StoreError::Concurrency {
+                    expected: current,
+                    actual: current,
+                });
             }
 
             let mut stored = Vec::with_capacity(events.len());
@@ -178,7 +216,10 @@ impl EventStore for PostgresEventStore {
                 .map_err(|e| {
                     if let sqlx::Error::Database(db) = &e {
                         if db.code().as_deref() == Some("23505") {
-                            return StoreError::Concurrency { expected: current, actual: seq.saturating_sub(1) };
+                            return StoreError::Concurrency {
+                                expected: current,
+                                actual: seq.saturating_sub(1),
+                            };
                         }
                     }
                     StoreError::Backend(e.to_string())
@@ -191,7 +232,9 @@ impl EventStore for PostgresEventStore {
                 stored.push(out);
             }
 
-            tx.commit().await.map_err(|e| StoreError::Backend(e.to_string()))?;
+            tx.commit()
+                .await
+                .map_err(|e| StoreError::Backend(e.to_string()))?;
             Ok(stored)
         })
     }
@@ -215,7 +258,9 @@ impl EventStore for PostgresEventStore {
             .fetch_one(&pool)
             .await
             .map_err(|e| StoreError::Backend(e.to_string()))?;
-            let current: i64 = row.try_get("current").map_err(|e| StoreError::Backend(e.to_string()))?;
+            let current: i64 = row
+                .try_get("current")
+                .map_err(|e| StoreError::Backend(e.to_string()))?;
             Ok(current as u64)
         })
     }
