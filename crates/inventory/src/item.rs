@@ -1,10 +1,9 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use forgeerp_core::{Aggregate, AggregateRoot, AggregateId, DomainError, TenantId};
+use forgeerp_core::{Aggregate, AggregateId, AggregateRoot, DomainError, TenantId};
 use forgeerp_events::Event;
 
-/// Inventory item identifier (tenant-scoped via `tenant_id` fields in events/commands).
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct InventoryItemId(pub AggregateId);
@@ -21,7 +20,6 @@ impl core::fmt::Display for InventoryItemId {
     }
 }
 
-/// Aggregate root: InventoryItem.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InventoryItem {
     id: InventoryItemId,
@@ -33,7 +31,6 @@ pub struct InventoryItem {
 }
 
 impl InventoryItem {
-    /// Create an empty, not-yet-created aggregate instance for rehydration.
     pub fn empty(id: InventoryItemId) -> Self {
         Self {
             id,
@@ -255,7 +252,9 @@ mod tests {
             occurred_at: test_time(),
         };
 
-        let events = item.handle(&InventoryCommand::CreateItem(cmd.clone())).unwrap();
+        let events = item
+            .handle(&InventoryCommand::CreateItem(cmd.clone()))
+            .unwrap();
         assert_eq!(events.len(), 1);
 
         match &events[0] {
@@ -298,11 +297,15 @@ mod tests {
         };
 
         // Create the item
-        let events = item.handle(&InventoryCommand::CreateItem(create_cmd.clone())).unwrap();
+        let events = item
+            .handle(&InventoryCommand::CreateItem(create_cmd.clone()))
+            .unwrap();
         item.apply(&events[0]);
 
         // Try to create again
-        let err = item.handle(&InventoryCommand::CreateItem(create_cmd)).unwrap_err();
+        let err = item
+            .handle(&InventoryCommand::CreateItem(create_cmd))
+            .unwrap_err();
         match err {
             DomainError::Conflict(_) => {}
             _ => panic!("Expected Conflict error for duplicate creation"),
@@ -322,7 +325,9 @@ mod tests {
         };
 
         // Create the item first
-        let events = item.handle(&InventoryCommand::CreateItem(create_cmd)).unwrap();
+        let events = item
+            .handle(&InventoryCommand::CreateItem(create_cmd))
+            .unwrap();
         item.apply(&events[0]);
 
         // Adjust stock
@@ -333,7 +338,9 @@ mod tests {
             occurred_at: test_time(),
         };
 
-        let events = item.handle(&InventoryCommand::AdjustStock(adjust_cmd.clone())).unwrap();
+        let events = item
+            .handle(&InventoryCommand::AdjustStock(adjust_cmd.clone()))
+            .unwrap();
         assert_eq!(events.len(), 1);
 
         match &events[0] {
@@ -359,7 +366,9 @@ mod tests {
         };
 
         // Create the item
-        let events = item.handle(&InventoryCommand::CreateItem(create_cmd)).unwrap();
+        let events = item
+            .handle(&InventoryCommand::CreateItem(create_cmd))
+            .unwrap();
         item.apply(&events[0]);
 
         // Try to adjust below zero
@@ -370,7 +379,9 @@ mod tests {
             occurred_at: test_time(),
         };
 
-        let err = item.handle(&InventoryCommand::AdjustStock(adjust_cmd)).unwrap_err();
+        let err = item
+            .handle(&InventoryCommand::AdjustStock(adjust_cmd))
+            .unwrap_err();
         match err {
             DomainError::InvariantViolation(msg) if msg.contains("cannot go negative") => {}
             _ => panic!("Expected InvariantViolation error for negative stock"),
@@ -390,7 +401,9 @@ mod tests {
         };
 
         // Create the item
-        let events = item.handle(&InventoryCommand::CreateItem(create_cmd)).unwrap();
+        let events = item
+            .handle(&InventoryCommand::CreateItem(create_cmd))
+            .unwrap();
         item.apply(&events[0]);
 
         // Add stock
@@ -400,7 +413,9 @@ mod tests {
             delta: 10,
             occurred_at: test_time(),
         };
-        let events = item.handle(&InventoryCommand::AdjustStock(add_cmd)).unwrap();
+        let events = item
+            .handle(&InventoryCommand::AdjustStock(add_cmd))
+            .unwrap();
         item.apply(&events[0]);
         assert_eq!(item.stock(), 10);
 
@@ -411,7 +426,9 @@ mod tests {
             delta: -10,
             occurred_at: test_time(),
         };
-        let events = item.handle(&InventoryCommand::AdjustStock(remove_cmd)).unwrap();
+        let events = item
+            .handle(&InventoryCommand::AdjustStock(remove_cmd))
+            .unwrap();
         item.apply(&events[0]);
         assert_eq!(item.stock(), 0);
     }
@@ -429,7 +446,9 @@ mod tests {
         };
 
         // Create the item
-        let events = item.handle(&InventoryCommand::CreateItem(create_cmd)).unwrap();
+        let events = item
+            .handle(&InventoryCommand::CreateItem(create_cmd))
+            .unwrap();
         item.apply(&events[0]);
 
         // Try to adjust by zero
@@ -440,7 +459,9 @@ mod tests {
             occurred_at: test_time(),
         };
 
-        let err = item.handle(&InventoryCommand::AdjustStock(adjust_cmd)).unwrap_err();
+        let err = item
+            .handle(&InventoryCommand::AdjustStock(adjust_cmd))
+            .unwrap_err();
         match err {
             DomainError::Validation(_) => {}
             _ => panic!("Expected Validation error for zero delta"),
@@ -460,7 +481,9 @@ mod tests {
         };
 
         // Create the item
-        let events = item.handle(&InventoryCommand::CreateItem(create_cmd)).unwrap();
+        let events = item
+            .handle(&InventoryCommand::CreateItem(create_cmd))
+            .unwrap();
         item.apply(&events[0]);
 
         // Try to adjust with wrong tenant
@@ -472,7 +495,9 @@ mod tests {
             occurred_at: test_time(),
         };
 
-        let err = item.handle(&InventoryCommand::AdjustStock(adjust_cmd)).unwrap_err();
+        let err = item
+            .handle(&InventoryCommand::AdjustStock(adjust_cmd))
+            .unwrap_err();
         match err {
             DomainError::InvariantViolation(_) => {}
             _ => panic!("Expected InvariantViolation error for tenant mismatch"),
@@ -489,7 +514,9 @@ mod tests {
             occurred_at: test_time(),
         };
 
-        let err = item.handle(&InventoryCommand::AdjustStock(adjust_cmd)).unwrap_err();
+        let err = item
+            .handle(&InventoryCommand::AdjustStock(adjust_cmd))
+            .unwrap_err();
         match err {
             DomainError::NotFound => {}
             _ => panic!("Expected NotFound error for non-existent item"),
@@ -510,7 +537,9 @@ mod tests {
             occurred_at: test_time(),
         };
 
-        let events = item.handle(&InventoryCommand::CreateItem(create_cmd)).unwrap();
+        let events = item
+            .handle(&InventoryCommand::CreateItem(create_cmd))
+            .unwrap();
         item.apply(&events[0]);
         assert_eq!(item.version(), 1);
 
@@ -520,7 +549,9 @@ mod tests {
             delta: 5,
             occurred_at: test_time(),
         };
-        let events = item.handle(&InventoryCommand::AdjustStock(adjust_cmd)).unwrap();
+        let events = item
+            .handle(&InventoryCommand::AdjustStock(adjust_cmd))
+            .unwrap();
         item.apply(&events[0]);
         assert_eq!(item.version(), 2);
     }
@@ -538,7 +569,9 @@ mod tests {
         };
 
         // Create the item
-        let events = item.handle(&InventoryCommand::CreateItem(create_cmd.clone())).unwrap();
+        let events = item
+            .handle(&InventoryCommand::CreateItem(create_cmd.clone()))
+            .unwrap();
         item.apply(&events[0]);
         let initial_version = item.version();
         let initial_stock = item.stock();
@@ -551,11 +584,15 @@ mod tests {
             occurred_at: test_time(),
         };
 
-        let events1 = item.handle(&InventoryCommand::AdjustStock(adjust_cmd.clone())).unwrap();
+        let events1 = item
+            .handle(&InventoryCommand::AdjustStock(adjust_cmd.clone()))
+            .unwrap();
         let version_after_handle1 = item.version();
         let stock_after_handle1 = item.stock();
 
-        let events2 = item.handle(&InventoryCommand::AdjustStock(adjust_cmd.clone())).unwrap();
+        let events2 = item
+            .handle(&InventoryCommand::AdjustStock(adjust_cmd.clone()))
+            .unwrap();
         let version_after_handle2 = item.version();
         let stock_after_handle2 = item.stock();
 
@@ -624,13 +661,12 @@ mod tests {
             item_id: InventoryItemId,
         ) -> impl Strategy<Value = AdjustStock> {
             // Generate deltas from -100 to 100 (but not zero, which is invalid)
-            ((-100i64..=-1).prop_union(1i64..=100))
-                .prop_map(move |delta| AdjustStock {
-                    tenant_id,
-                    item_id,
-                    delta,
-                    occurred_at: Utc::now(),
-                })
+            ((-100i64..=-1).prop_union(1i64..=100)).prop_map(move |delta| AdjustStock {
+                tenant_id,
+                item_id,
+                delta,
+                occurred_at: Utc::now(),
+            })
         }
 
         /// Strategy for generating sequences of AdjustStock commands.
