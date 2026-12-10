@@ -1,8 +1,8 @@
 //use adapters::{AppClock, AppConfig, AppState, cache::CacheEngine, db::AppDbPool, telemetry};
 use adapters::{AppConfig, telemetry};
 use clap::{Parser, Subcommand};
-pub mod error;
 use error::AppError;
+
 #[derive(Parser)]
 struct Cli {
     #[command(subcommand)]

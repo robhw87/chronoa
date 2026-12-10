@@ -9,9 +9,9 @@ edition = "2024"
 
 
 [workspace.dependencies]
-adapters = { path = "/home/rnz23/projects/arsip/adapters" }
-domain = { path = "/home/rnz23/projects/arsip/domain" }
-services = { path = "/home/rnz23/projects/arsip/services" }
+adapters = { path = "/home/rnz23/projects/chronoa/adapters" }
+domain = { path = "/home/rnz23/projects/chronoa/domain" }
+services = { path = "/home/rnz23/projects/chronoa/services" }
 tokio = { version = "1.54.1", features = ["full", "tracing"] }
 # -- serde
 serde = { version = "1.0.229", features = ["derive"] }
@@ -30,7 +30,6 @@ sqlx = { version = "0.9.1", features = [
   "postgres",
   "runtime-tokio",
   "time",
-  "tls-native-tls",
   "uuid",
 ] }
 # -- tracing 
@@ -49,6 +48,7 @@ thiserror = "2.0.20"
 # -- Cache 
 redis = { version = "1.7.0", features = ["tokio-comp"] }
 deadpool-redis = { version = "0.23.1", features = ["rt_tokio_1"] }
+
 # -- dev-dependencies
 [dev-dependencies]
 criterion = "0.8.2"

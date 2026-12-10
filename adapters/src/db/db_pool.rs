@@ -36,7 +36,6 @@ impl AppDbPool {
             })?;
         Ok(pool)
     }
-
     pub fn pool(&self) -> &PgPool {
         &self.0
     }

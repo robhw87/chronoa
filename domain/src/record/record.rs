@@ -1,6 +1,6 @@
-use crate::records::error::RecordError;
-use crate::records::event::RecordEvent;
-use crate::records::stream::{RecordId, RecordType};
+use crate::record::error::RecordError;
+use crate::record::record_event::RecordEvent;
+use crate::record::record_key::{RecordId, RecordType};
 
 pub trait Record: Default + Clone + Send + Sync {
     type Event: RecordEvent;

@@ -3,11 +3,7 @@ use serde_json::Value;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::records::{
-    error::RecordError,
-    event::RecordEvent,
-    key::RecordKey,
-};
+use crate::record::{error::RecordError, record_event::RecordEvent, record_key::RecordKey};
 
 #[derive(Debug, Clone)]
 pub struct EventEnvelope {
@@ -46,11 +42,12 @@ impl EventEnvelope {
     }
 
     pub fn decode<E: RecordEvent>(&self) -> Result<StoredEvent<E>, RecordError> {
-        let event: E = serde_json::from_value(self.payload.clone())
-            .map_err(|e| RecordError::Storage(format!(
+        let event: E = serde_json::from_value(self.payload.clone()).map_err(|e| {
+            RecordError::Storage(format!(
                 "deserialize {} v{}: {e}",
                 self.event_type, self.event_version
-            )))?;
+            ))
+        })?;
         Ok(StoredEvent {
             event_id: self.event_id,
             key: self.key.clone(),

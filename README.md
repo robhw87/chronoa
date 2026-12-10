@@ -108,55 +108,10 @@ crates/
 
 clients/
   web/           (separate workspace)
-  mobile/        (separate workspace)
-  desktop/       (separate workspace)
 ```
 
 Clients share only `api-types` and talk to the server over HTTP.
 They never depend on `domain`.
-
----
-
-## Getting started
-
-> Prerequisites: Rust (stable), PostgreSQL 16+, and `sqlx-cli`.
-
-```bash
-# 1. Clone
-git clone https://github.com/Ahmadnoorkhan1/chronoa.git
-cd chronoa
-
-# 2. Configure
-cp .env.example .env        # set DATABASE_URL, JWT_SECRET, BIND_ADDR
-
-# 3. Create the schema
-chronoa webserver migrate
-
-# 4. Run the server
-chronoa webserver run
-
-# 5. In another terminal, talk to it
-chronoa identity user create --name "Ada" --email "ada@example.com"
-chronoa identity user list
-```
-
----
-
-## The CLI
-
-Everything goes through one binary:
-
-| Command                                 | What it does                               |
-| --------------------------------------- | ------------------------------------------ |
-| `chronoa webserver run`                 | Start the HTTP API server                  |
-| `chronoa webserver migrate`             | Apply database migrations                  |
-| `chronoa webserver rebuild-proj <name>` | Rebuild a projection from events           |
-| `chronoa worker run`                    | Start background workers (projections, AI) |
-| `chronoa identity user create/list/...` | Identity domain commands                   |
-| `chronoa config get/set`                | Read/write configuration                   |
-
-Server and admin subcommands run in-process.
-Client subcommands talk to the running server over HTTP — the CLI is just another client.
 
 ---
 
@@ -171,21 +126,9 @@ Client subcommands talk to the running server over HTTP — the CLI is just anot
 
 ---
 
-## Documentation
-
-| Document                                       | Contents                                                |
-| ---------------------------------------------- | ------------------------------------------------------- |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Full architecture, data flows, schema, design decisions |
-| [`docs/DOMAIN.md`](docs/DOMAIN.md)             | Domain concepts: records, streams, events, satellites   |
-| [`docs/EVENT_STORE.md`](docs/EVENT_STORE.md)   | Event store schema, concurrency, snapshots              |
-| [`docs/CLI.md`](docs/CLI.md)                   | CLI reference                                           |
-| [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Development workflow, module rules, testing             |
-
----
-
 ## Status
 
-Chronoa is in active development. The core event model, event store, and identity domain are the first milestones; additional domains (items, purchase, sales, accounting & finance, inventory, quality, CMS) follow incrementally.
+Chronoa is in early development. The core event model, event store, and identity domain are the first milestones; additional domains (items, purchase, sales, accounting & finance, inventory, quality, CMS) follow incrementally.
 
 ---
 

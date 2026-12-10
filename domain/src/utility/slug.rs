@@ -1,3 +1,4 @@
+use super::UtilityError;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, Eq, PartialEq)]
@@ -11,7 +12,7 @@ impl Slugify {
         } else {
             let sluggify = trimmed.replace(' ', "_");
             if !sluggify.chars().all(|c| c.is_alphanumeric() || c == '_') {
-                Err(UtilityError::SlugFormat(raw))
+                Err(UtilityError::SlugFormat(format!("{:?}", raw)))
             } else {
                 Ok(Self(sluggify))
             }
